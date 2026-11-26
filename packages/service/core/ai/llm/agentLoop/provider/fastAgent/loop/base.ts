@@ -7,7 +7,13 @@ import type {
   ChatCompletionToolMessageContentPart,
   CompletionFinishReason
 } from '@fastgpt/global/core/ai/llm/type';
-import { ChatCompletionRequestMessageRoleEnum } from '@fastgpt/global/core/ai/constants';
+import {
+  ChatCompletionRequestMessageRoleEnum,
+  LLM_TOOL_CALL_ARGUMENTS_INVALID_RESPONSE,
+  LLM_TOOL_CALL_ARGUMENTS_TRUNCATED_RESPONSE
+} from '@fastgpt/global/core/ai/constants';
+import type { localeType } from '@fastgpt/global/common/i18n/type';
+import { parseI18nString } from '@fastgpt/global/common/i18n/utils';
 import type { CreateLLMResponseProps } from '../../../../request';
 import { createLLMResponse } from '../../../../request';
 import { compressRequestMessages, compressToolResponse } from '../../../../compress';
@@ -36,6 +42,8 @@ import {
 
 type RunAgentCallProps<TChildrenResponse = unknown> = {
   maxRunAgentTimes: number;
+  /** 回填给模型/用户的内置提示所用语言，缺省由 parseI18nString 兜底为 en。 */
+  lang?: localeType;
   completionPolicy?: AgentLoopCompletionPolicy;
   batchToolSize?: number;
   fileContext?: FileClassificationContext;
@@ -207,6 +215,7 @@ export const onCompressContext = async ({
  */
 export const runAgentLoop = async <TChildrenResponse = unknown>({
   maxRunAgentTimes,
+  lang,
   completionPolicy,
   batchToolSize = 1,
   // 同次 Agent 运行的各轮模型请求共享分类缓存，支持上层传入已有上下文（如 WorkflowFileContext）。
@@ -446,6 +455,7 @@ export const runAgentLoop = async <TChildrenResponse = unknown>({
       answerText: answer,
       reasoningText: reasoning,
       toolCalls = [],
+      blockedToolCalls = {},
       usage,
       responseEmptyTip,
       assistantMessage: llmAssistantMessage,
@@ -563,6 +573,34 @@ export const runAgentLoop = async <TChildrenResponse = unknown>({
       }: {
         tool: ChatCompletionMessageToolCall;
       }): Promise<ToolRunResult> => {
+        // 统一拦截不可执行的工具调用（超长截断、非法参数）：
+        // 不触发真实工具副作用，按原因回填固定文案，让模型在下一轮自主修正或继续。
+        // 1.6.x 无内容审核（moderation）链路，BlockedToolCallReason 只会是 length / invalid_args。
+        const blockedReason = blockedToolCalls[tool.id];
+        if (blockedReason) {
+          const response =
+            blockedReason === 'length'
+              ? parseI18nString(LLM_TOOL_CALL_ARGUMENTS_TRUNCATED_RESPONSE, lang)
+              : parseI18nString(LLM_TOOL_CALL_ARGUMENTS_INVALID_RESPONSE, lang);
+          onToolRunEnd?.({
+            call: tool,
+            response,
+            errorMessage: response,
+            assistantMessages: [],
+            seconds: 0,
+            usages: []
+          });
+          return {
+            tool,
+            toolMessage: {
+              tool_call_id: tool.id,
+              role: ChatCompletionRequestMessageRoleEnum.Tool,
+              content: response
+            } as ChatCompletionMessageParam,
+            toolAssistantMessages: []
+          };
+        }
+
         const toolStartTime = Date.now();
         let toolErrorMessage: string | undefined;
         onToolRunStart?.({

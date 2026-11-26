@@ -146,6 +146,7 @@ export const runFastAgentMainLoop = async <TChildrenResponse = unknown>({
 
   const result = await runAgentLoop({
     maxRunAgentTimes: runtime.maxRunAgentTimes ?? 100,
+    lang: runtime.lang,
     completionPolicy: runtime.completionPolicy,
     batchToolSize: runtime.batchToolSize ?? 5,
     fileContext: runtime.fileContext,

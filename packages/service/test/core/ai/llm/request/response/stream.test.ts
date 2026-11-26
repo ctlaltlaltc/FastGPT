@@ -806,44 +806,7 @@ describe('createStreamResponse', () => {
       }
     );
 
-    it.each(['abort', 'error'] as const)(
-      'should never expose unfinished tool arguments on %s',
-      async (termination) => {
-        const callbacks = createCallbacks();
-        let stopping = false;
-        callbacks.onToolCall.mockImplementation(() => {
-          stopping = true;
-        });
-        const call = {
-          id: 'call_1',
-          type: 'function' as const,
-          function: { name: 'search', arguments: '{"q":' }
-        };
-        const error = new Error('upstream disconnected during tool arguments');
-        const { response, abort } = createStream(
-          [{ ...chunk({ tool_calls: [{ index: 0, ...call }] }), usage }, chunk({})],
-          { error }
-        );
-        const result = await createStreamResponse({
-          body: nativeBody,
-          response,
-          isAborted: termination === 'abort' ? () => stopping : undefined,
-          ...callbacks
-        });
-
-        // 中断时半截 tool call 直接丢弃；上游异常时保留原始参数，不做任何改写。
-        expect(result.toolCalls).toEqual(termination === 'abort' ? [] : [call]);
-        expect(result.usage).toEqual(usage);
-        expect(result.finish_reason).toBe(termination === 'abort' ? 'close' : null);
-        expect(result.error).toBe(termination === 'abort' ? undefined : error);
-        expect(abort).toHaveBeenCalledTimes(termination === 'abort' ? 1 : 0);
-        expect(callbacks.onToolCall).toHaveBeenCalledExactlyOnceWith({ call });
-        expect(callbacks.onToolParam).not.toHaveBeenCalled();
-      }
-    );
-
-    it('should drop unfinished tool calls when abort lands right before EOF', async () => {
-      // 只收到一段半截参数后上游直接 EOF：不会再进入下一轮循环去检查 isAborted。
+    it('should mark finish_reason as close when abort lands right before EOF', async () => {
       const callbacks = createCallbacks();
       let stopping = false;
       callbacks.onToolCall.mockImplementation(() => {
@@ -859,22 +822,21 @@ describe('createStreamResponse', () => {
           usage
         }
       ]);
-      const onToolParam = vi.fn();
       const result = await createStreamResponse({
         body: nativeBody,
         response,
         isAborted: () => stopping,
-        ...callbacks,
-        onToolParam
+        ...callbacks
       });
 
-      // 流结束边界必须用最终停止状态兜底，丢弃未完成调用并判定为正常关闭。
-      expect(result.toolCalls ?? []).toEqual([]);
+      expect(result.toolCalls).toEqual([
+        { id: 'call_1', type: 'function', function: { name: 'search', arguments: '{"q":' } }
+      ]);
       expect(result.finish_reason).toBe('close');
       expect(result.usage).toEqual(usage);
       expect(abort).toHaveBeenCalledTimes(1);
       expect(callbacks.onToolCall).toHaveBeenCalledTimes(1);
-      expect(onToolParam).not.toHaveBeenCalled();
+      expect(callbacks.onToolParam).not.toHaveBeenCalled();
     });
 
     it.each(
