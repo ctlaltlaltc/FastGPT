@@ -19,7 +19,12 @@ import {
   saveLLMResponseRecord as persistLLMResponseRecord
 } from './records';
 import { createCompleteResponse } from './response/complete';
-import { normalizeCompletionFinishReason } from './response/normalize';
+import {
+  isTerminatedFinishReason,
+  normalizeCompletionFinishReason,
+  reconcileFinalToolCalls,
+  redactToolCalls
+} from './response/normalize';
 import { createStreamResponse } from './response/stream';
 import type { CreateLLMResponseProps, LLMResponse } from './types';
 
@@ -135,7 +140,41 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
         });
       })();
 
-      accumulator.appendResponse(parsedResponse);
+      const rawRoundToolCalls = parsedResponse.toolCalls;
+      const roundFinishReason = normalizeCompletionFinishReason({
+        rawFinishReason: parsedResponse.finish_reason,
+        isStreamResponse: currentIsStreamResponse,
+        hasResponse:
+          !!parsedResponse.answerText ||
+          !!parsedResponse.reasoningText ||
+          !!rawRoundToolCalls?.length,
+        error: parsedResponse.error
+      });
+
+      // 1.6.x 无内容审核（moderation）链路，参数审核拦截恒为空集合；
+      // 收敛只按 finish_reason 处理截断/非法参数（见 reconcileFinalToolCalls）。
+      const moderatedToolCallIds: ReadonlySet<string> = new Set();
+
+      // 每轮底层响应即按本轮 finish_reason 立即收敛工具：
+      // 1) 避免 maxContinuations>1 的 length 续写把半截 arguments 带入下一轮请求触发 400；
+      // 2) 防止中间 length 调用在后续正常结束时被误判为可执行工具。
+      const { toolCalls: reconciledRoundToolCalls, blockedToolCalls: roundBlockedToolCalls } =
+        reconcileFinalToolCalls({
+          toolCalls: rawRoundToolCalls,
+          finishReason: roundFinishReason,
+          moderatedToolCallIds
+        });
+
+      // 1.6.x 的内容/工具回调仍由 createCompleteResponse / createStreamResponse 分发，
+      // 这里不重复派发；本处只负责按 finish_reason 收敛 arguments 与执行标记。
+
+      accumulator.appendResponse({
+        ...parsedResponse,
+        toolCalls: reconciledRoundToolCalls,
+        rawToolCalls: rawRoundToolCalls,
+        errorRecordToolCalls: redactToolCalls(rawRoundToolCalls, moderatedToolCallIds),
+        blockedToolCalls: roundBlockedToolCalls
+      });
 
       if (accumulator.shouldContinue()) {
         // 继续输出时，用原始 requestBody.messages 做基础，避免把 rewrite 前 messages 混回上下文。
@@ -156,10 +195,13 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
     }
 
     const {
-      assistantMessage,
       answerText,
       reasoningText,
-      toolCalls,
+      toolCalls: accumulatedToolCalls,
+      rawToolCalls,
+      errorRecordToolCalls,
+      blockedToolCalls: accumulatedBlockedToolCalls,
+      rawAssistantMessage,
       finish_reason: rawFinishReason,
       usage,
       error: responseError,
@@ -170,9 +212,23 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
     const finish_reason = normalizeCompletionFinishReason({
       rawFinishReason,
       isStreamResponse,
-      hasResponse: !!answerText || !!reasoningText || !!toolCalls?.length,
+      hasResponse: !!answerText || !!reasoningText || !!rawToolCalls?.length,
       error
     });
+    // 若多轮续写最终以 close / error / content_filter 收尾，整组清空工具，避免残余中间轮调用流出。
+    const { toolCalls, blockedToolCalls } = (() => {
+      if (!isTerminatedFinishReason(finish_reason)) {
+        return {
+          toolCalls: accumulatedToolCalls,
+          blockedToolCalls: accumulatedBlockedToolCalls
+        };
+      }
+      return {
+        toolCalls: accumulatedToolCalls !== undefined ? [] : undefined,
+        blockedToolCalls: {}
+      };
+    })();
+    const assistantMessage = accumulator.buildAssistantMessage(toolCalls);
 
     // requestBody 运行时是经 LLMRequestBodyType narrow 进来的 FastGPT 数据，
     // 但类型层 InferCompletionsBody 落到了 SDK 形态（messages/tools 是 v6 后的 union）
@@ -182,10 +238,11 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
         messages: requestBody.messages as ChatCompletionMessageParam[],
         tools: requestBody.tools as ChatCompletionTool[] | undefined
       }));
+    // 上游省略 usage 时按模型真实生成的原始输出估算 outputTokens，避免清洗/丢弃工具参数后低估计费。
     const outputTokens =
       usage?.completion_tokens ||
       (await countGptMessagesTokens({
-        messages: [assistantMessage]
+        messages: [rawAssistantMessage]
       }));
 
     /**
@@ -216,20 +273,21 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
     const isNotResponse =
       !answerText &&
       !reasoningText &&
-      !toolCalls?.length &&
+      !rawToolCalls?.length &&
       !error &&
       (finish_reason === 'stop' || !finish_reason);
     const responseEmptyTip = isNotResponse ? getEmptyResponseTip() : undefined;
 
     if (saveLLMResponseRecord && teamId) {
       // 先保存模型结果，再生成系统兜底错误，避免覆盖 Mongo 原始输出与结束原因。
+      // error 场景保留逐轮绑定审核脱敏后的排障 toolCalls，其余场景写入收敛后的结果。
       persistLLMResponseRecord({
         teamId,
         requestId,
         requestBody: requestBody as ChatCompletionCreateParams,
         answerText,
         reasoningText,
-        toolCalls,
+        toolCalls: finish_reason === 'error' ? errorRecordToolCalls : toolCalls,
         finishReason: finish_reason,
         usage,
         inputTokens,
@@ -259,6 +317,7 @@ export const createLLMResponse = async <T extends ChatCompletionCreateParams>(
       answerText,
       reasoningText,
       toolCalls,
+      ...(Object.keys(blockedToolCalls).length > 0 ? { blockedToolCalls } : {}),
       finish_reason,
       usage: {
         inputTokens,

@@ -47,7 +47,7 @@ export const createStreamResponse = async ({
     }
   }
 
-  /** 用户中断时，累积中的 tool arguments 必然不完整，不能作为已完成结果返回。 */
+  /** 用户中断时未完成的 tool call 不能作为有效调用返回或调度。 */
   let aborted = false;
 
   /** 统一读取、取消和异常捕获；各模式按原有顺序消费解析后的正文、思考和工具增量。 */
@@ -70,9 +70,8 @@ export const createStreamResponse = async ({
       // 包含读取和消费回调异常，先保留 parser 状态，再由上层决定是否抛出。
       updateError(error?.error || error);
     } finally {
-      // 流结束边界再确认一次最终停止状态：若停止信号在半截参数之后才转真、且上游
-      // 没有后续 chunk 直接 EOF，循环不会再进入下一轮检查，必须在这里兜底。
-      // 否则半截 tool call 会按正常结果返回并落库，调用方也会把结束判为 abnormal_close。
+      // 流结束边界复查最终停止状态：若停止信号在最后一个 chunk 回调内转真且上游紧接着 EOF，
+      // 循环不会再进入下一轮检查，必须在此兜底判定 close。
       if (isAborted?.() && !aborted) {
         aborted = true;
         updateFinishReason('close');
@@ -182,12 +181,11 @@ export const createStreamResponse = async ({
         reasoningText: reasoningContent,
         usage,
         finish_reason,
-        // 中断时丢弃未完成调用；正常结束直接返回原始参数，不做任何改写，
-        // 保证工具校验、长度截断、上游异常等契约与修复前一致。
-        toolCalls:
-          toolCallError || aborted
-            ? []
-            : normalizeNativeToolCalls({ toolCalls: mergedToolCalls, toolNames })
+        // 返回原始参数，不做任何改写：中断/截断/非法参数的收敛统一在 createLLMResponse
+        // 按 finish_reason 处理（reconcileFinalToolCalls），保证工具校验契约与上游一致。
+        toolCalls: toolCallError
+          ? []
+          : normalizeNativeToolCalls({ toolCalls: mergedToolCalls, toolNames })
       };
     } else {
       let startResponseWrite = false;
@@ -229,19 +227,18 @@ export const createStreamResponse = async ({
       });
 
       const { reasoningContent, content, finish_reason, usage, error } = getResponseData();
-      // prompt tool 模式结束后用完整文本解析最终回答和工具调用。
+      // prompt tool 模式结束后用完整文本解析最终回答和工具调用；用户中断时不对外派发工具回调。
       const { answer: llmAnswer, streamAnswer, toolCalls } = parsePromptToolCall(content);
-
-      // 中断的 prompt 协议不能产出半截调用；其余情况保留解析器原始参数。
-      const finalToolCalls = aborted ? undefined : toolCalls;
 
       if (streamAnswer) {
         onStreaming?.({ text: streamAnswer });
       }
 
-      finalToolCalls?.forEach((call) => {
-        onToolCall?.({ call });
-      });
+      if (!aborted) {
+        toolCalls?.forEach((call) => {
+          onToolCall?.({ call });
+        });
+      }
 
       return {
         error,
@@ -249,7 +246,7 @@ export const createStreamResponse = async ({
         reasoningText: reasoningContent,
         finish_reason,
         usage,
-        toolCalls: finalToolCalls
+        toolCalls
       };
     }
   } else {

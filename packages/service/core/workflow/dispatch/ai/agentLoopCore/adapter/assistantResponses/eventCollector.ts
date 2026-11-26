@@ -159,6 +159,16 @@ export const createAgentLoopCoreAssistantEventCollector = ({
           group.tools = group.toolCallIds.flatMap(
             (id) => group.tools?.filter((tool) => tool.id === id) ?? []
           );
+        } else if (group.tools?.length) {
+          // 流式阶段产生的临时工具卡片未进入最终确认的 toolCalls（如 close/error/content_filter/abnormal_close 丢弃），
+          // 清理无执行结果的临时卡片，保留已有 response 的工具记录。
+          group.tools = group.tools.filter((tool) => tool.response !== undefined);
+          if (group.tools.length) {
+            group.toolCallIds = group.tools.map((tool) => tool.id);
+          } else {
+            delete group.tools;
+            delete group.toolCallIds;
+          }
         }
         // 用户中断时的清理必须独立于 toolCalls 是否存在：结束事件可能带上半截 tool call，
         // 但只要有工具没有执行结果就不能落库回放。
