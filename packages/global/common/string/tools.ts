@@ -78,6 +78,31 @@ export const replaceRegChars = (text: string) => text.replace(/[.*+?^${}()|[\]\\
  * A string with no bracket, or a value that never closes, is returned
  * unchanged and left to the caller's repair step, as before.
  */
+/**
+ * 解开「被多次 stringify 的 JSON 字符串」。
+ *
+ * prompt 模式的模型会把 tool 参数写成 JSON 字符串，`parsePromptToolCall` 与落库又会各
+ * stringify 一次，历史里因此出现 2~3 层「字符串套字符串」。这里做有界解包：只要解析
+ * 结果仍是字符串就继续解，直到拿到非字符串值或达到层数上限。
+ *
+ * 解析失败时原样返回入参，保持调用方原有错误处理语义。
+ */
+export const MAX_JSON_STRING_UNWRAP_DEPTH = 4;
+export const unwrapJsonStringLayers = <T = unknown>(value: T): T | unknown => {
+  let current: unknown = value;
+  for (let depth = 0; depth < MAX_JSON_STRING_UNWRAP_DEPTH; depth++) {
+    if (typeof current !== 'string') return current;
+    const trimmed = current.trim();
+    if (!trimmed) return current;
+    try {
+      current = JSON.parse(trimmed);
+    } catch {
+      return current;
+    }
+  }
+  return current;
+};
+
 export const sliceJsonStr = (str: string) => {
   str = str.trim();
 

@@ -640,3 +640,22 @@ describe('parseJsonArgs', () => {
     expect(result).toEqual({ a: { b: 2 } });
   });
 });
+
+describe('parseJsonArgs nested string layers', () => {
+  const obj = { command: 'python3 -c "import pptx"' };
+
+  it('parses a single encoded object as before', () => {
+    expect(parseJsonArgs(JSON.stringify(obj))).toEqual(obj);
+  });
+
+  it('unwraps double and triple encoded arguments (prompt 模式 + 多次 stringify)', () => {
+    const double = JSON.stringify(JSON.stringify(obj));
+    const triple = JSON.stringify(JSON.stringify(JSON.stringify(obj)));
+    expect(parseJsonArgs(double)).toEqual(obj);
+    expect(parseJsonArgs(triple)).toEqual(obj);
+  });
+
+  it('keeps returning undefined for unparseable input', () => {
+    expect(parseJsonArgs('not json at all')).toBeUndefined();
+  });
+});

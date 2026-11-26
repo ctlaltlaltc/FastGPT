@@ -5,7 +5,7 @@ import type { CompletionFinishReason, CompletionUsage } from '@fastgpt/global/co
 import { getLLMDefaultUsage, ModelTypeEnum } from '@fastgpt/global/core/ai/constants';
 import { removeDatasetCiteText } from '@fastgpt/global/core/ai/llm/utils';
 import json5 from 'json5';
-import { sliceJsonStr } from '@fastgpt/global/common/string/tools';
+import { sliceJsonStr, unwrapJsonStringLayers } from '@fastgpt/global/common/string/tools';
 import { jsonrepair } from 'jsonrepair';
 
 /* 
@@ -372,7 +372,12 @@ export const parseLLMStreamResponse = () => {
 
 export const parseJsonArgs = <T = Record<string, any>>(str: string) => {
   try {
-    return json5.parse(jsonrepair(sliceJsonStr(str))) as T;
+    const parsed = json5.parse(jsonrepair(sliceJsonStr(str)));
+    // 历史数据里存在被多次 stringify 的参数（prompt 模式 + 落库各加一层）：
+    // 只解一层会得到字符串，工具 zod 校验必然失败，这里继续解到非字符串为止。
+    const unwrapped = unwrapJsonStringLayers(parsed);
+    // 解完仍是字符串说明入参本来就不是 JSON 对象（例如纯文本），保持原有的 undefined 语义。
+    return typeof unwrapped === 'string' ? undefined : (unwrapped as T);
   } catch {
     return;
   }

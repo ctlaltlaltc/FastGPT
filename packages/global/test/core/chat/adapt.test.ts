@@ -1546,6 +1546,38 @@ describe('chats2GPTMessages', () => {
     ]);
   });
 
+  it('unwraps multi-layer stringified tool params when replaying history', () => {
+    const obj = { command: 'python3 -c "import pptx"' };
+    const triple = JSON.stringify(JSON.stringify(JSON.stringify(obj)));
+    const messages: ChatItemMiniType[] = [
+      {
+        obj: ChatRoleEnum.AI,
+        value: [
+          {
+            tools: [
+              {
+                id: 'tool-1',
+                toolName: 'sandbox_shell',
+                toolAvatar: '',
+                functionName: 'sandbox_shell',
+                params: triple,
+                response: 'done'
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const result = chats2GPTMessages({ messages, reserveId: false, reserveTool: true });
+    const assistant = result[0] as any;
+    const args = assistant.tool_calls[0].function.arguments;
+
+    // 回放给上游的 arguments 只能是「一层」：JSON.parse 直接得到对象
+    expect(typeof JSON.parse(args)).toBe('object');
+    expect(JSON.parse(args)).toEqual(obj);
+  });
+
   it('should handle AI message with tool calls when reserveTool is true', () => {
     const messages: ChatItemMiniType[] = [
       {
