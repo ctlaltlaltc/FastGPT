@@ -109,7 +109,12 @@ export const parsePromptToolCall = (
             type: 'function' as const,
             function: {
               name: toolCall.name,
-              arguments: JSON.stringify(toolCall.arguments)
+              // prompt 模式模型常把 arguments 直接写成 JSON 字符串；原样透传，
+              // 否则每次回放/落库都会再套一层，历史里越积越多层。
+              arguments:
+                typeof toolCall.arguments === 'string'
+                  ? toolCall.arguments
+                  : JSON.stringify(toolCall.arguments)
             }
           }
         ]

@@ -140,6 +140,26 @@ describe('parsePromptToolCall function tests', () => {
     });
   });
 
+  describe('prompt 模式 arguments 编码', () => {
+    it('keeps JSON-string arguments as-is instead of double encoding', () => {
+      const obj = { command: 'python3 -c "import pptx"' };
+      const stringArgs = JSON.stringify(obj);
+      const input = `1: {"name":"sandbox_shell","arguments":${JSON.stringify(stringArgs)}}`;
+      const result = parsePromptToolCall(input);
+
+      expect(result.toolCalls).toHaveLength(1);
+      const args = result.toolCalls![0].function.arguments;
+      // 只能有一层编码：JSON.parse 之后直接就是对象
+      expect(typeof JSON.parse(args)).toBe('object');
+      expect(JSON.parse(args)).toEqual(obj);
+    });
+
+    it('stringifies object arguments as before', () => {
+      const result = parsePromptToolCall('1: {"name":"t","arguments":{"a":1}}');
+      expect(result.toolCalls![0].function.arguments).toBe('{"a":1}');
+    });
+  });
+
   describe('Edge cases and error handling', () => {
     it('should return error message for malformed JSON with 1:', () => {
       const input = '1: {"name": "tool", "arguments": invalid json}';

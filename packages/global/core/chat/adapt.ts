@@ -9,6 +9,7 @@ import type {
   UserChatItemType,
   UserChatItemValueItemType
 } from './type';
+import { unwrapJsonStringLayers } from '../../common/string/tools';
 import { ChatFileTypeEnum, ChatRoleEnum } from '../../core/chat/constants';
 import { normalizeChatFileType } from './file/utils';
 import type {
@@ -369,7 +370,25 @@ export const chats2GPTMessages = ({
 
   const normalizeToolArguments = (params: unknown) => {
     if (typeof params === 'string') {
-      return params || '{}';
+      if (!params.trim()) return '{}';
+      // 已经是「合法对象 JSON」的参数原样透传，保证字节级稳定（历史/校验用例依赖）。
+      let firstParsed: unknown;
+      try {
+        firstParsed = JSON.parse(params);
+      } catch {
+        return params;
+      }
+      if (typeof firstParsed === 'object' && firstParsed !== null && !Array.isArray(firstParsed)) {
+        return params;
+      }
+      // 历史数据里 tool 参数可能是被多次 stringify 的字符串；回放前解到对象，
+      // 否则上游会以「arguments 必须是 JSON 对象」拒绝整轮对话（TD 2026112400257）。
+      const unwrapped = unwrapJsonStringLayers(params);
+      try {
+        return JSON.stringify(unwrapped ?? {});
+      } catch {
+        return params;
+      }
     }
 
     try {
