@@ -11,6 +11,16 @@ import type {
   SearchResult
 } from '../types';
 
+/**
+ * 1-based line window for streaming reads.
+ * `offset` is the first line to return (inclusive); `limit` is the maximum number of lines.
+ * Providers without native line seeking must slice the stream client-side.
+ */
+export type FileStreamReadOptions = {
+  offset?: number;
+  limit?: number;
+};
+
 /** Filesystem contract. Batch result order always matches input order. */
 export type IFileSystem = {
   readFiles(paths: string[]): Promise<FileReadResult[]>;
@@ -19,7 +29,7 @@ export type IFileSystem = {
   moveFiles(entries: MoveEntry[]): Promise<void>;
   replaceContent(entries: ContentReplaceEntry[]): Promise<void>;
 
-  readFileStream(path: string): AsyncIterable<Uint8Array>;
+  readFileStream(path: string, options?: FileStreamReadOptions): AsyncIterable<Uint8Array>;
   writeFileStream(path: string, stream: ReadableStream<Uint8Array>): Promise<void>;
 
   createDirectories(

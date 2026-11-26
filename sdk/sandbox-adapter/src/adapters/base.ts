@@ -1,5 +1,6 @@
 import { FeatureNotSupportedError, SandboxReadyTimeoutError, TimeoutError } from '../errors';
-import type { ISandbox } from '../contracts';
+import type { FileStreamReadOptions, ISandbox } from '../contracts';
+import { sliceLinesFromStream } from '../utils/files';
 import type { CommandFilesystemPolyfill } from '../polyfills/command-filesystem';
 import type {
   ContentReplaceEntry,
@@ -303,7 +304,11 @@ export abstract class BaseSandboxAdapter implements ISandbox {
 
   // ==================== Streaming Operations ====================
 
-  async *readFileStream(path: string): AsyncIterable<Uint8Array> {
+  async *readFileStream(path: string, options?: FileStreamReadOptions): AsyncIterable<Uint8Array> {
+    yield* sliceLinesFromStream(this.readFileStreamRaw(path), options);
+  }
+
+  private async *readFileStreamRaw(path: string): AsyncIterable<Uint8Array> {
     const polyfillService = this.requirePolyfillService(
       'readFileStream',
       'File stream read not supported by this provider'

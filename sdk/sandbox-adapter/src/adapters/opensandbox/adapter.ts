@@ -33,6 +33,7 @@ import type {
   SandboxStatus,
   SearchResult
 } from '../../types';
+import type { FileStreamReadOptions } from '../../contracts';
 import {
   getFileDataByteLength,
   isReadableStreamData,
@@ -351,8 +352,11 @@ export class OpenSandboxAdapter extends BaseSandboxAdapter {
     }));
   }
 
-  override readFileStream(path: string): AsyncIterable<Uint8Array> {
-    return this.lifecycle.sandbox.files.readBytesStream(this.normalizePath(path));
+  override readFileStream(
+    path: string,
+    options?: FileStreamReadOptions
+  ): AsyncIterable<Uint8Array> {
+    return this.lifecycle.sandbox.files.readBytesStream(this.normalizePath(path), options);
   }
 
   override async writeFileStream(path: string, stream: ReadableStream<Uint8Array>): Promise<void> {

@@ -435,10 +435,19 @@ describe('OpenSandboxAdapter', () => {
     await adapter.readFiles(['file.txt']);
     const chunks: Uint8Array[] = [];
     for await (const chunk of adapter.readFileStream('file.txt')) chunks.push(chunk);
+    const pagedChunks: Uint8Array[] = [];
+    for await (const chunk of adapter.readFileStream('file.txt', { offset: 3, limit: 5 })) {
+      pagedChunks.push(chunk);
+    }
 
     expect(bound.readBytes).toHaveBeenCalledWith('/workspace/file.txt');
-    expect(bound.readBytesStream).toHaveBeenCalledWith('/workspace/file.txt');
+    expect(bound.readBytesStream).toHaveBeenNthCalledWith(1, '/workspace/file.txt', undefined);
+    expect(bound.readBytesStream).toHaveBeenNthCalledWith(2, '/workspace/file.txt', {
+      offset: 3,
+      limit: 5
+    });
     expect(new TextDecoder().decode(chunks[0])).toBe('stream');
+    expect(new TextDecoder().decode(pagedChunks[0])).toBe('stream');
     expect(bound.readBytes).toHaveBeenCalledTimes(1);
   });
 

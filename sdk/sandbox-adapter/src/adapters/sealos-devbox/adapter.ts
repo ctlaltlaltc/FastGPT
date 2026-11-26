@@ -27,6 +27,7 @@ import type {
   FileWriteResult,
   FileReadResult
 } from '../../types';
+import type { FileStreamReadOptions } from '../../contracts';
 import { BaseSandboxAdapter } from '../base';
 import { DevboxClient, DevboxClientError } from './client';
 import { DevboxPhaseEnum, type DevboxCreateRequest, type DevboxInfoData } from './types';
@@ -35,7 +36,8 @@ import { joinUrlPath } from '../../utils/url';
 import {
   fileDataToUint8Array,
   isReadableStreamData,
-  posixModeToOctalNumber
+  posixModeToOctalNumber,
+  sliceLinesFromStream
 } from '../../utils/files';
 import { BoundedOutputBuffer } from '../../utils/outputBuffer';
 
@@ -726,10 +728,17 @@ export class SealosDevboxAdapter extends BaseSandboxAdapter {
     return results;
   }
 
-  override readFileStream(path: string): AsyncIterable<Uint8Array> {
-    return this.api.downloadFileStream(this._id, {
-      path: this.normalizePath(path)
-    });
+  override readFileStream(
+    path: string,
+    options?: FileStreamReadOptions
+  ): AsyncIterable<Uint8Array> {
+    // DevBox download has no offset/limit; slice client-side with bounded buffering.
+    return sliceLinesFromStream(
+      this.api.downloadFileStream(this._id, {
+        path: this.normalizePath(path)
+      }),
+      options
+    );
   }
 
   override async writeFileStream(path: string, stream: ReadableStream<Uint8Array>): Promise<void> {

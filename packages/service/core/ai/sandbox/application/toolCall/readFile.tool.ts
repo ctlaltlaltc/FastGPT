@@ -5,95 +5,88 @@
  */
 import z from 'zod';
 import { defineTool } from './type';
-import { truncateSandboxToolOutput } from './utils';
-import { SANDBOX_TOOL_MAX_BYTES } from '../../constants';
+import { SANDBOX_TOOL_MAX_BYTES, SANDBOX_TOOL_MAX_LINES } from '../../constants';
 
-export const SandboxReadFileToolSchema = z.object({
+const SandboxReadFileToolSchema = z.object({
   path: z.string(),
   offset: z.number().int().positive().optional(),
   limit: z.number().int().positive().optional()
 });
 
-const decodeFileContent = (content: unknown) => {
-  if (content instanceof Uint8Array) {
-    return new TextDecoder('utf-8').decode(content);
-  }
-  return String(content ?? '');
-};
-
 export const sandboxReadFileTool = defineTool({
   zodSchema: SandboxReadFileToolSchema,
   execute: async ({ sandboxInstance, params }) => {
-    await sandboxInstance.ensureAvailable();
-
+    // 显式放开只读内置 Skill 等受控目录（如 /var/lib/fastgpt-runtime/skills）。
     const providerPath = sandboxInstance.resolveRuntimePath(params.path, {
-      allowAbsolutePath: true
+      allowAbsolutePath: true,
+      allowOutsideWorkspace: true
     });
-    const [file] = await sandboxInstance.provider.readFiles([providerPath]);
-    if (!file || file.error) {
-      throw new Error(`Failed to read file: ${file?.error?.message || params.path}`);
+    const startLine = params.offset ?? 1;
+    const requestLimit = Math.min(params.limit ?? SANDBOX_TOOL_MAX_LINES, SANDBOX_TOOL_MAX_LINES);
+
+    // 多请求 1 行探测是否有后续内容；原始字节超上限即断流（加行号后必超限，末行残片不会被输出）。
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    try {
+      const stream = sandboxInstance.provider.readFileStream(providerPath, {
+        offset: startLine,
+        limit: requestLimit + 1
+      });
+      for await (const chunk of stream) {
+        const remaining = SANDBOX_TOOL_MAX_BYTES + 1 - totalBytes;
+        if (chunk.byteLength >= remaining) {
+          chunks.push(chunk.subarray(0, remaining));
+          totalBytes += remaining;
+          break;
+        }
+        chunks.push(chunk);
+        totalBytes += chunk.byteLength;
+      }
+    } catch (error) {
+      throw new Error(
+        `Failed to read file: ${error instanceof Error && error.message ? error.message : params.path}`,
+        { cause: error }
+      );
     }
 
-    const content = decodeFileContent(file.content);
-    // 字节数必须按原始内容统计：TextDecoder 解码会吃掉 BOM，用解码后的字符串会少算 3 字节
-    const contentBytes =
-      file.content instanceof Uint8Array
-        ? file.content.byteLength
-        : Buffer.byteLength(content, 'utf8');
-    const isEmptyContent = content.trim() === '';
-    const lines = content.split(/\r\n|\n|\r/);
-    const startLine = params.offset ?? 1;
-    const startIndex = startLine - 1;
-
-    // 空文件 / 纯空白内容没有任何可展示的行：返回明确提示，避免上层拿到空串后工具卡片整块空白（TD 2026112400317）
-    // 该判断必须在 offset 越界校验之前：空文件 `''` 也会被 split 成 1 行，offset>=2 时先抛越界错误会掩盖「文件为空」的事实
-    if (isEmptyContent) {
+    const content = new TextDecoder('utf-8', { ignoreBOM: startLine > 1 }).decode(
+      Buffer.concat(chunks, totalBytes)
+    );
+    if (content.length === 0) {
       return {
         response:
-          contentBytes === 0
-            ? `File is empty (${contentBytes} bytes): ${params.path}`
-            : `File contains only whitespace (${contentBytes} bytes): ${params.path}`
+          startLine === 1
+            ? `[File exists but is empty: ${params.path}]`
+            : `[File exists but has no content at or after offset ${startLine}: ${params.path}]`
       };
     }
 
-    if (startIndex >= lines.length) {
-      throw new Error(`Offset ${startLine} is beyond end of file (${lines.length} lines total)`);
+    const lines = content.split('\n');
+    const maxLines = Math.min(lines.length, requestLimit);
+    const outputLines: string[] = [];
+    let outputBytes = 0;
+    for (let i = 0; i < maxLines; i += 1) {
+      const formatted = `${startLine + i}→${lines[i]}`;
+      const lineBytes = Buffer.byteLength(formatted, 'utf8') + (outputLines.length > 0 ? 1 : 0);
+      if (outputBytes + lineBytes > SANDBOX_TOOL_MAX_BYTES) break;
+      outputLines.push(formatted);
+      outputBytes += lineBytes;
     }
 
-    const selectedLines =
-      params.limit === undefined
-        ? lines.slice(startIndex)
-        : lines.slice(startIndex, startIndex + params.limit);
-    const firstLineBytes = Buffer.byteLength(selectedLines[0] ?? '', 'utf8');
-    if (firstLineBytes > SANDBOX_TOOL_MAX_BYTES) {
+    if (outputLines.length === 0) {
       return {
-        response: `[Line ${startLine} is ${firstLineBytes} bytes, exceeds ${SANDBOX_TOOL_MAX_BYTES} byte limit. Use sandbox_shell: sed -n '${startLine}p' ${params.path} | head -c ${SANDBOX_TOOL_MAX_BYTES}]`
+        response: `[Line ${startLine} exceeds ${SANDBOX_TOOL_MAX_BYTES} byte limit. Use sandbox_shell: sed -n '${startLine}p' ${params.path} | head -c ${SANDBOX_TOOL_MAX_BYTES}]`
       };
     }
 
-    const output = truncateSandboxToolOutput({
-      content: selectedLines.join('\n'),
-      direction: 'head'
-    });
-    const endLine = startLine + output.outputLines - 1;
-    const nextOffset = endLine + 1;
-    const notice = (() => {
-      if (output.truncated) {
-        const byteLimit =
-          output.truncatedBy === 'bytes' ? ` (${SANDBOX_TOOL_MAX_BYTES} byte limit)` : '';
-        return `[Showing lines ${startLine}-${endLine} of ${lines.length}${byteLimit}. Use offset=${nextOffset} to continue.]`;
-      }
-
-      const consumedLines = selectedLines.length;
-      const remainingLines = lines.length - (startIndex + consumedLines);
-      if (params.limit !== undefined && remainingLines > 0) {
-        return `[${remainingLines} more lines in file. Use offset=${startIndex + consumedLines + 1} to continue.]`;
-      }
-      return '';
-    })();
+    const endLine = startLine + outputLines.length - 1;
+    const notice =
+      outputLines.length < lines.length
+        ? `[Showing lines ${startLine}-${endLine}${outputLines.length < maxLines ? ` (${SANDBOX_TOOL_MAX_BYTES} byte limit)` : ''}. Use offset=${endLine + 1} to continue.]`
+        : '';
 
     return {
-      response: [output.content, notice].filter(Boolean).join('\n\n')
+      response: [outputLines.join('\n'), notice].filter(Boolean).join('\n\n')
     };
   }
 });
