@@ -1,0 +1,99 @@
+cli/src/domain/tool/mcp-tool-service.ts
+  s_49133e44c3f4d2::t_6e1cf33b12f9ec 13,235,244-248
+packages/global/core/app/tool/mcpTool/oauth.ts
+  s_cd38494440fdaf::t_8262fbf279c807 63-72,135-182
+packages/global/openapi/core/app/mcpTools/api.ts
+  s_49133e44c3f4d2::t_955b30f1f497f9 24,67-71,74-75
+packages/service/core/app/mcp.ts
+  s_cd38494440fdaf::t_ac1db00106b4ed 2,1127-1132
+packages/service/core/app/mcpOAuth/apiSupport.ts
+  s_49133e44c3f4d2::t_f3d02651af54de 184-185
+packages/service/core/app/mcpOAuth/authorization.ts
+  s_49133e44c3f4d2::t_9b38b4abaf2ac9 151-152,167-180,184-186,200
+packages/service/core/app/mcpOAuth/credential.ts
+  s_cd38494440fdaf::t_99c4680229bca5 97,99
+packages/service/core/app/mcpOAuth/httpRuntime.ts
+  s_49133e44c3f4d2::t_d6999f66e0e417 108,159,162,184
+packages/service/core/app/mcpOAuth/runtime.ts
+  s_49133e44c3f4d2::t_4e5e1841ef57a7 2-3,393-395
+packages/service/core/app/mcpOAuth/schema.ts
+  s_49133e44c3f4d2::t_69f82e428656b7 99-110
+packages/service/core/app/mcpOAuth/state.ts
+  s_49133e44c3f4d2::t_b575ea144926be 63,84,319-320,325,328,333-334,338,341,415-417,419-423
+packages/service/core/app/mcpOAuth/types.ts
+  s_49133e44c3f4d2::t_bd42c13c8220af 19-20
+packages/service/test/core/app/mcpOAuth/discovery.test.ts
+  s_cd38494440fdaf::t_76c4d138de2a00 7
+packages/service/test/core/app/mcpOAuth/httpRuntime.test.ts
+  s_cd38494440fdaf::t_97f73d4a3193aa 8
+packages/service/test/core/app/mcpOAuth/runtime.test.ts
+  s_cd38494440fdaf::t_fdcbb5066cefd3 1,10
+packages/service/test/core/app/mcpOAuth/schema.test.ts
+  s_49133e44c3f4d2::t_9272b66ba741a0 49-52,60-65
+packages/service/test/core/app/mcpOAuth/state.test.ts
+  s_49133e44c3f4d2::t_69e1fbf1d41752 20,31-32,220,230-234,236-243,255-257,261-264,267-270,283-285,300-306,309,313-317,321,323-325,329-331,333,336-338,340,354-356
+packages/service/test/core/app/mcpOAuth/token.test.ts
+  s_cd38494440fdaf::t_aec9ce891e6185 13
+packages/web/i18n/tr-TR/common.json
+  s_49133e44c3f4d2::t_adaa92ae384706 1475-1633
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/EditForm.tsx
+  s_49133e44c3f4d2::t_f18f5f2415c44b 26,82-83,178-197
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/index.tsx
+  s_49133e44c3f4d2::t_829018c787ace0 17,29,69,138
+projects/app/src/pages/api/core/app/mcpTools/create.ts
+  s_49133e44c3f4d2::t_8afa98e7ab5776 22,48
+projects/app/src/pages/api/core/app/mcpTools/oauth/callback.ts
+  s_49133e44c3f4d2::t_171c2bb61f461b 83,162-166,202-203,310-314,321-324
+projects/app/src/pages/api/core/app/mcpTools/oauth/client-metadata.json.ts
+  s_cd38494440fdaf::t_1b590ef5933600 37
+projects/app/src/pages/api/core/app/mcpTools/oauth/client/reset.ts
+  s_49133e44c3f4d2::t_b48baf0458a29a 74,97-99,145
+projects/app/src/pages/api/core/app/mcpTools/oauth/disconnect.ts
+  s_cd38494440fdaf::t_ecc159616b9e08 70,96,147
+projects/app/src/pages/api/core/app/mcpTools/oauth/start.ts
+  s_49133e44c3f4d2::t_3135696b486c55 71-72,77
+projects/app/src/pages/api/core/app/mcpTools/oauth/status.ts
+  s_cd38494440fdaf::t_d02b8b60b46d92 9,74
+projects/app/src/pages/api/core/app/mcpTools/update.ts
+  s_49133e44c3f4d2::t_9a918433a89b43 23,59
+projects/app/src/pages/dashboard/create/index.tsx
+  s_cd38494440fdaf::t_af87c978b6a37d 132
+projects/app/src/service/core/app/delete.ts
+  s_49133e44c3f4d2::t_15d9222684cf49 41-47,53-56
+projects/app/test/api/core/app/mcpTools/create.test.ts
+  s_cd38494440fdaf::t_3b4ab4c28999cb 60,138
+projects/app/test/api/core/app/mcpTools/oauth/callback.test.ts
+  s_49133e44c3f4d2::t_907fbda13a9230 22,144,147,154
+projects/app/test/api/core/app/mcpTools/oauth/start.test.ts
+  s_cd38494440fdaf::t_854a71ecfabdb0 130,181
+projects/app/test/api/core/app/mcpTools/oauth/status.test.ts
+  s_49133e44c3f4d2::t_13e38216bc2d72 6-10,18,45-47,87
+projects/app/test/pageComponents/app/detail/Edit/toolsetDebug.test.ts
+  s_cd38494440fdaf::t_3075b760ca8dae 51-58
+projects/app/test/pageComponents/app/mcpToolsOAuth.test.ts
+  s_cd38494440fdaf::t_ac026e2539ff1b 390-395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eea8f2d26a0bc46da0d72ea396bf0abbca70048d",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    },
+    "s_cd38494440fdaf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2537a-5ae1-7b31-b5f9-da0229c8da63",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
