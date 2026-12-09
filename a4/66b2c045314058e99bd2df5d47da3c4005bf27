@@ -1,0 +1,70 @@
+packages/web/i18n/tr-TR/common.json
+  s_49133e44c3f4d2::t_76ee959f07d02a 1624
+packages/global/support/user/session/constants.ts
+  s_49133e44c3f4d2::t_43457396020db0 1-14
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/EditForm.tsx
+  s_49133e44c3f4d2::t_53982abe8bc2fd 178,196
+packages/service/test/core/app/mcpOAuth/runtime.test.ts
+  s_49133e44c3f4d2::t_f97cb4f5ea46f8 1,16,180-199
+packages/web/common/auth/session/coordinator.ts
+  s_49133e44c3f4d2::t_d318c56d3344a5 1-311
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/oauth/McpOAuthConfig.tsx
+  s_49133e44c3f4d2::t_78ce9d78f6f269 58,139,323
+projects/app/test/api/core/app/copy.test.ts
+  s_49133e44c3f4d2::t_deda70a64446b4 495-499
+projects/app/src/pages/api/core/app/mcpTools/oauth/disconnect.ts
+  s_49133e44c3f4d2::t_b792a124741bbb 68-70,137
+packages/service/core/app/mcpOAuth/runtime.ts
+  s_49133e44c3f4d2::t_d3c439850addff 56-57,83-101,271-272,286-289,318-319,337,354-355,358,363-364,378-383,437,541-546
+packages/service/vitest.config.ts
+  s_49133e44c3f4d2::t_940d902e74864e 30-32
+packages/web/i18n/ko-KR/common.json
+  s_49133e44c3f4d2::t_fc46259083aebf 1624
+projects/app/src/pages/api/core/app/mcpTools/oauth/client/reset.ts
+  s_49133e44c3f4d2::t_29303b807a1c23 72-74,123-124,142,148
+packages/global/support/user/session/type.ts
+  s_49133e44c3f4d2::t_e38483b13024c2 1-70
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/oauth/utils.ts
+  s_49133e44c3f4d2::t_dcaf2d8b49ff18 56-60,266-277,279-280
+packages/global/core/app/tool/mcpTool/oauthConfig.ts
+  s_49133e44c3f4d2::t_35f7b716fb7c3a 122-128
+packages/web/common/auth/session/fetch.ts
+  s_49133e44c3f4d2::t_83783347d91e85 1-142
+packages/web/common/auth/session/index.ts
+  s_49133e44c3f4d2::t_7523fa67eba69f 1-72
+packages/web/i18n/zh-CN/common.json
+  s_49133e44c3f4d2::t_19fd4831222916 1624
+projects/app/src/pages/api/core/app/copy.ts
+  s_49133e44c3f4d2::t_ab55b44d7b8a85 31-32,38-39,43-44,50-58,61,83,87,103-108,138,141,149
+projects/app/test/api/core/app/copyOAuthTransfer.test.ts
+  s_49133e44c3f4d2::t_9b54cf433bb0b7 115-122,137-138,150-157,178,189-196
+  s_49133e44c3f4d2::t_950f1c7f6f56a5 208
+packages/web/i18n/en/common.json
+  s_49133e44c3f4d2::t_c74b655085aab3 1624
+projects/app/src/pages/api/core/app/mcpTools/oauth/callback.ts
+  s_49133e44c3f4d2::t_68b9e6a09eec48 282
+packages/web/common/auth/session/request.ts
+  s_49133e44c3f4d2::t_6ea6304d8f2da0 1-56
+packages/web/i18n/zh-Hant/common.json
+  s_49133e44c3f4d2::t_262f68d751cffd 1624
+packages/global/common/error/code/session.ts
+  s_49133e44c3f4d2::t_396870ab619d9b 1-42
+projects/app/vitest.config.ts
+  s_49133e44c3f4d2::t_7ec01a5176cbd8 51-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a466b2c045314058e99bd2df5d47da3c4005bf27",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
