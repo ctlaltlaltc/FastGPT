@@ -1,0 +1,19 @@
+packages/global/test/common/system/network.test.ts
+  s_49133e44c3f4d2::t_3351bf4387339e 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "822421331c524e9529a51adfdfc7ab7a9ffc5dc5",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
