@@ -1,0 +1,39 @@
+packages/global/core/app/tool/mcpTool/oauthConfig.ts
+  s_49133e44c3f4d2::t_2a13e2325b230c 120-121
+packages/service/core/app/mcpOAuth/authorization.ts
+  s_49133e44c3f4d2::t_6ef58cbc4d8814 99,152-153,159,161-171,174,195,211-213
+packages/service/core/app/mcpOAuth/credential.ts
+  s_49133e44c3f4d2::t_0806b537986f0b 172,176,182,186,200-211,231-232,532-533
+packages/service/core/app/mcpOAuth/schema.ts
+  s_49133e44c3f4d2::t_85b6cbc0a60124 88-97
+packages/service/core/app/mcpOAuth/state.ts
+  s_49133e44c3f4d2::t_a4433ec7958d33 15-18,68,77-78,91,177-179,186-188,206-208,232,236-241,271
+packages/service/core/app/mcpOAuth/types.ts
+  s_49133e44c3f4d2::t_cab47b8889bbbc 3-6,24-25,60-62
+projects/app/src/pages/api/core/app/mcpTools/oauth/callback.ts
+  s_49133e44c3f4d2::t_19aad08f13620f 162-167,172-179,239,246-247,252,254,268,271-276
+projects/app/src/pages/api/core/app/mcpTools/oauth/client/reset.ts
+  s_49133e44c3f4d2::t_b9217eae6e2cf0 29,84-99,106,122-123
+projects/app/src/pages/api/core/app/mcpTools/oauth/disconnect.ts
+  s_49133e44c3f4d2::t_589eac5ac3f8fc 28,69,71-81,99,101-102
+projects/app/src/web/common/api/request.ts
+  s_49133e44c3f4d2::t_d5d01441fa5ba6 19-25,163,175-177,197-199,331-388
+scripts/test/affected.mjs
+  s_49133e44c3f4d2::t_14febb17f9269b 313-324
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3837bd8303dd4fc93ccf99d105840928875ce73b",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
