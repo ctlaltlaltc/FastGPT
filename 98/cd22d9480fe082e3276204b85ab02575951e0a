@@ -1,0 +1,33 @@
+packages/service/core/app/mcpOAuth/credential.ts
+  s_49133e44c3f4d2::t_2bd9ea061e9d5b 23,134-188,374-375,395-402
+packages/service/core/app/mcpOAuth/runtime.ts
+  s_49133e44c3f4d2::t_61e7edc3c15e55 12,84-91
+projects/app/src/pageComponents/app/detail/Edit/MCPTools/oauth/utils.ts
+  s_49133e44c3f4d2::t_b45e73f6cbb1c1 9,258-303,307-335
+projects/app/src/pages/api/core/app/copy.ts
+  s_49133e44c3f4d2::t_3514eeb7a6ccc8 30-32,47-60,62-67
+projects/app/src/pages/api/core/app/mcpTools/oauth/status.ts
+  s_49133e44c3f4d2::t_14e208b421a3fc 19,66-81,83-85
+projects/app/src/web/common/api/request.ts
+  s_49133e44c3f4d2::t_978bd0cfedac10 104-107,200,322-328,370,384
+projects/app/test/api/core/app/copy.test.ts
+  s_49133e44c3f4d2::t_5adad7438fdfb4 4-5,471,473-480,504,507-508,511-536
+projects/app/test/api/core/app/copyOAuthTransfer.test.ts
+  s_49133e44c3f4d2::t_1b7fd316ac5274 108,133,136-142,144-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "98cd22d9480fe082e3276204b85ab02575951e0a",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
