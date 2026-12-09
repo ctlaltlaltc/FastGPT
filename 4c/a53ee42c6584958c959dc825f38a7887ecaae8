@@ -1,0 +1,21 @@
+projects/app/src/pages/api/core/app/copy.ts
+  s_49133e44c3f4d2::t_e0d1a380d8b0c5 61
+projects/app/test/api/core/app/copyOAuthTransfer.test.ts
+  s_49133e44c3f4d2::t_8d37dbf6430c4c 178,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4ca53ee42c6584958c959dc825f38a7887ecaae8",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
