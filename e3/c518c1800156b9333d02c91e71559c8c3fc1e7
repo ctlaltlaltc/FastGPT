@@ -1,0 +1,19 @@
+projects/app/src/pages/api/core/app/mcpTools/create.ts
+  s_49133e44c3f4d2::t_c278b289e4c52d 59-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e3c518c1800156b9333d02c91e71559c8c3fc1e7",
+  "prompts": {},
+  "sessions": {
+    "s_49133e44c3f4d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a254d3-c8ed-7e20-8a2a-b814b94b4c88",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Jon <ljp@sangfor.com.cn>"
+    }
+  }
+}
